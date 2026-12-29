@@ -1,0 +1,7 @@
+/.tools/
+/firmware/build/
+__pycache__/
+/simulation/h747Industry/*.elf
+/simulation/h747Industry/project.previous.json
+.env
+.env.local

@@ -1,0 +1,17 @@
+{
+  "designVersion": 2,
+  "schemaVersion": 1,
+  "id": "ba4c3242-11f9-4f8f-a51f-296182efa982",
+  "name": "h747Industry",
+  "profileId": "h747-cm7",
+  "revision": 0,
+  "components": [
+    {
+      "id": "board",
+      "modelId": "stm32h747i-disco",
+      "x": 120,
+      "y": 91
+    }
+  ],
+  "wires": []
+}
