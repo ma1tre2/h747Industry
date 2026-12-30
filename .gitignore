@@ -5,3 +5,12 @@ __pycache__/
 /simulation/h747Industry/project.previous.json
 .env
 .env.local
+/host/qt/build/
+*.pro.user*
+*.user
+*.pem
+*.key
+*.pfx
+*.p12
+.env.*
+!.env.example

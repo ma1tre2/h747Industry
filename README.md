@@ -1,63 +1,45 @@
-# h747Industry 工控复现
+# h747Industry · STM32H747 工业控制系统
 
-第一步在 ChipVerse 的 STM32H747I-DISCO 上验证 CM7 启动、FreeRTOS 调度、PI12 和 USART1。工程配置为 `h747-cm7`，暂不启动 CM4。固件面向仿真，未配置实板供电和 PLL，不用于直接烧写设备。
+[构建思路](docs/design.md) · [更新记录](CHANGELOG.md) · [仿真工程模板](simulation/h747Industry) · [后台同步](docs/sync.md)
 
-## 从仓库根目录编译
+当前里程碑是三个可独立构建的工程和固件四层架构。ChipVerse 运行 CM7 独立仿真版本。双核启动、升级和现场控制仍在规划中。
 
-本机使用 Python 3.9、Arm GNU Toolchain 13.3.1 和 STM32CubeH7 V1.13.0（内含 FreeRTOS V10.6.2）。构建脚本直接引用本机 SDK，不修改 SDK。默认路径为 %USERPROFILE%\STM32Cube\Repository\STM32Cube_FW_H7_V1.13.0，其他安装位置可通过环境变量 STM32CUBE_H7 指向 SDK 根目录。
+| 工程 | 入口 | 当前能力 |
+| --- | --- | --- |
+| Bootloader | [CM7 入口](firmware/bootloader/app/main.c) | 初始化板级资源，输出 HOLD 后等待，不擦写 Flash 或跳转 |
+| 双核主应用 | [CM7](firmware/application/CM7/app/main.c) · [CM4](firmware/application/CM4/app/main.c) | CM7 运行 FreeRTOS 心跳与监控，CM4 提供独立启动向量和等待入口 |
+| Qt 上位机 | [Qt Creator 工程](host/qt/h747Industry.pro) · [界面](host/qt/app/main.cpp) | 导入或粘贴串口文本，统计 RUN、STALLED 和格式错误 |
+
+## 在仓库根目录构建
+
+使用 Python 3.9+、Arm GNU Toolchain 13.3.1、STM32CubeH7 V1.13.0（FreeRTOS V10.6.2）。构建脚本从用户目录下的 STM32Cube/Repository/STM32Cube_FW_H7_V1.13.0 读取 SDK。其他路径设置 STM32CUBE_H7。
 
 ~~~powershell
-python firmware/build.py
-python firmware/check.py
+python firmware/build.py all
+python firmware/check.py all
+python host/qt/build.py
 ~~~
 
-构建结果位于 firmware/build。ELF 用来加载和调试，BIN 是裸镜像，MAP 可查符号地址及内存占用。检查脚本核对初始栈、复位向量、HardFault、SVC、PendSV、SysTick。
+固件参数可单独选择 sim、boot、cm7、cm4，默认 sim。ELF、BIN 和 MAP 输出到 firmware/build。Qt 脚本使用 Windows Qt 5.15.2 MinGW 64 位套件，默认从 E:/qt 读取，允许用 QT_BIN 和 MINGW_BIN 指向对应 bin 目录。它构建后离屏执行协议自测。交互运行可在 Qt Creator 打开 .pro 文件，选择配套 MinGW 套件并运行。
 
-## 在 ChipVerse 2.0.20 验证
+## 在 ChipVerse 2.0.20 验证 CM7
 
-1. 已有工程可直接打开 F:\chipverse\h747Industry。新电脑上先将 [仿真工程模板](simulation/h747Industry) 复制到仓库外的工作目录，用 ChipVerse 打开副本。模板只保存板卡和连线等设计信息。下载 [Renode 1.17.1 官方便携包](https://github.com/renode/renode/releases/tag/v1.17.1) 并解压，在 Renode 环境选择“仅设置工程 h747Industry”，指向 renode.exe。本机路径为 .tools\renode\renode_1.17.1-portable\renode.exe。
-2. 点击“加载固件”，选择 firmware\build\h747_cm7.elf。ChipVerse 保存固件副本，改动后应重新编译并重新加载。可检查当前加载的版本是否匹配。
+1. 打开现有 h747Industry，或将 [板卡模板](simulation/h747Industry) 复制到仓库外打开。仅在当前工程设置 [Renode 1.17.1](https://github.com/renode/renode/releases/tag/v1.17.1)。
+2. 加载 **firmware/build/h747_cm7.elf** 并运行。它从 0x08000000 独立启动。带 app 字样的 CM7 产物从 0x08020000 链接，尚需引导程序配合。两种布局不可叠加。
+3. 观察 PI12 电平交替和 LD1 闪烁。心跳任务每 500 ms 覆盖长度为 1 的队列，监控任务每 1000 ms 报告一次，均按仿真时钟计。可以把下面的内容粘贴到 Qt 上位机检查解析。
 
-   ~~~powershell
-   python firmware/check.py --project 'F:\chipverse\h747Industry'
-   ~~~
+~~~text
+[BOOT] h747Industry CM7 FreeRTOS V10.6.2
+[CM7] tick=1000 beat=3 RUN
+[CM7] tick=2000 beat=5 RUN
+[CM7] tick=3000 beat=7 RUN
+~~~
 
-3. 点击“运行”，查看串口和板载 LED1。下面是验收预期，时间按仿真时钟计算。
+STALLED 表示本次没有新心跳，FAULT 表示进入异常处理。当前监控依赖调度器，独立硬件看门狗尚未接入。仿真镜像沿用模型提供的时钟与供电设置，不能直接作为实板固件。
 
-   ~~~text
-   [BOOT] h747Industry CM7 FreeRTOS V10.6.2
-   [CM7] tick=1000 beat=3 RUN
-   [CM7] tick=2000 beat=5 RUN
-   [CM7] tick=3000 beat=7 RUN
-   ~~~
-
-   心跳任务从启动时开始，每 500 ms 翻转一次 PI12，并覆盖队列中上一次的计数。监控任务每 1000 ms 读取队列，连续打印时正常增量为 2。看到 STALLED 表示这次没有新心跳，FAULT 表示固件进入异常处理。若只有 BOOT，可先检查调度器和 SysTick。串口监控依赖调度器，本步尚无独立硬件看门狗。
-
-## 更新 GitHub 仓库
-
-在仓库根目录操作。若改了板卡或接线，先在 ChipVerse 保存，再执行以下命令导出配置。只修改固件时跳过这一步。
+ChipVerse 保存固件副本。更改固件后重新加载，再运行以下第一条命令。仅在修改板卡和布线后运行第二条命令以导出模板。
 
 ~~~powershell
+python firmware/check.py --project 'F:\chipverse\h747Industry'
 python simulation/export.py 'F:\chipverse\h747Industry'
 ~~~
-
-编译和验证通过后，检查改动，确认不含 WiFi 密码、令牌或私钥，再提交和推送。提交说明按实际改动填写。
-
-~~~powershell
-git status --short
-git add -- firmware simulation README.md .gitignore
-git diff --cached
-git commit -m "更新 CM7 心跳监控"
-git push
-~~~
-
-## 代码入口
-
-| 文件 | 用途 |
-| --- | --- |
-| [main.c](firmware/CM7/main.c) | 创建任务、传递心跳、监测停滞 |
-| [board.c](firmware/CM7/board.c) | CM7 向量表、FPU、PI12、USART1 TX（PA9，115200 8N1） |
-| [FreeRTOSConfig.h](firmware/CM7/FreeRTOSConfig.h) | 1 kHz 系统节拍、16 KiB 堆、中断和异常钩子 |
-| [chipverse.ld](firmware/CM7/chipverse.ld) | 从 0x08000000 独立启动，Flash 限于 Bank 1，DTCM 放置数据及栈 |
-
-仿真时钟参数取自 Renode 随附的 stm32h747.repl 与 stm32h7.repl。当前不占用 Bank 2，尚未划分 Bootloader 和 OTA 镜像区。后续先确认 ChipVerse 的双核加载方式，再确定 CM4 镜像、共享内存及同步机制，之后分步接入采集、显示、Modbus、SD、WiFi、升级与看门狗。

@@ -1,10 +1,10 @@
-/* Standalone simulation image. Bank 2 is left free for CM4. */
+/* The selected build target provides the Flash and RAM boundaries. */
 ENTRY(Reset_Handler)
 MEMORY {
-  FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 1024K
-  DTCM  (rw)  : ORIGIN = 0x20000000, LENGTH = 128K
+  FLASH (rx)  : ORIGIN = flash_base, LENGTH = flash_size
+  RAM   (rw)  : ORIGIN = ram_base, LENGTH = ram_size
 }
-_estack = ORIGIN(DTCM) + LENGTH(DTCM);
+_estack = ORIGIN(RAM) + LENGTH(RAM);
 SECTIONS {
   .isr_vector : { KEEP(*(.isr_vector)) } > FLASH
   .text : {
@@ -30,7 +30,7 @@ SECTIONS {
     *(.data*)
     . = ALIGN(4);
     _edata = .;
-  } > DTCM AT > FLASH
+  } > RAM AT > FLASH
   _sidata = LOADADDR(.data);
   .bss (NOLOAD) : {
     . = ALIGN(8);
@@ -38,6 +38,6 @@ SECTIONS {
     *(.bss*) *(COMMON)
     . = ALIGN(8);
     _ebss = .;
-  } > DTCM
-  ASSERT(_ebss + 4096 <= _estack, "DTCM overflow: reserve 4 KiB for MSP")
+  } > RAM
+  ASSERT(_ebss + 4096 <= _estack, "RAM overflow: reserve 4 KiB for MSP")
 }
