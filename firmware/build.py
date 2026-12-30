@@ -1,4 +1,4 @@
-"""Build the standalone simulator or the three separately linked images."""
+"""Build project images and optional MAX485 diagnostics."""
 import argparse
 from dataclasses import dataclass
 import os
@@ -35,6 +35,9 @@ IMAGES = {
     "boot": Image("h747_boot", "CM7", "bootloader", 0x08000000, 128*1024, 0x20000000),
     "cm7": Image("h747_app_cm7", "CM7", "application/CM7", 0x08020000, 896*1024, 0x20000000, True),
     "cm4": Image("h747_app_cm4", "CM4", "application/CM4", 0x08100000, 1024*1024, 0x10000000),
+    "rs485": Image("h747_rs485_test", "CM4", "application/CM4", 0x08100000, 1024*1024, 0x10000000),
+    "probe4": Image("max485_cm4", "CM4", "application/CM4", 0x08100000, 1024*1024, 0x30000000),
+    "probe7": Image("max485_cm7", "CM7", "application/CM7", 0x08000000, 1024*1024, 0x20000000),
 }
 RAM_SIZE = 128 * 1024
 
@@ -52,6 +55,13 @@ def build(image):
     sources = [startup, image.source + "/app/main.c", "shared/bsp/board.c",
                "shared/hal/platform.c"]
     includes = [image.source, "shared/bsp", "shared/hal", CMSIS / "Include", DEVICE / "Include"]
+    if image.core == "CM4":
+        includes.append("shared/bsp/rs485")
+        sources.extend(["shared/bsp/rs485/bsp_rs485.c", "shared/hal/rs485_port.c"])
+        if image in (IMAGES["rs485"], IMAGES["probe4"]):
+            sources[1] = "../simulation/rs485/probe.c"
+    if image == IMAGES["probe7"]:
+        sources[1] = "../simulation/rs485/observer.c"
     if image.rtos:
         includes.extend(["../shared/protocol", RTOS / "include", PORT])
         sources.extend(["../shared/protocol/heartbeat.c", RTOS / "tasks.c", RTOS / "queue.c",
@@ -70,6 +80,8 @@ def build(image):
         sources[0] = generated
     flags = ("-mcpu=cortex-m4", "-mfpu=fpv4-sp-d16") if image.core == "CM4" else (
         "-mcpu=cortex-m7", "-mfpu=fpv5-d16")
+    if image == IMAGES["probe4"]:
+        flags += ("-DCHIPVERSE_DUAL_TEST",)
     layout = dict(flash_base=image.flash, flash_size=image.size, ram_base=image.ram, ram_size=RAM_SIZE)
     run("gcc", *flags, "-mthumb", "-mfloat-abi=hard", "-DSTM32H747xx", "-DCORE_" + image.core,
         "-std=gnu11", "-Og", "-g3", "-Wall", "-Wextra", "-ffunction-sections", "-fdata-sections",

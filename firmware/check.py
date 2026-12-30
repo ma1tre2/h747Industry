@@ -34,6 +34,10 @@ def check_vectors(image):
         handlers.append((3, "HardFault_Handler"))
     if image.rtos:
         handlers.extend([(11, "SVC_Handler"), (14, "PendSV_Handler"), (15, "SysTick_Handler")])
+    if image.core == "CM4" or image == IMAGES["probe7"]:
+        handlers.append((15, "SysTick_Handler"))
+    if image.core == "CM4":
+        require("BSP_RS485_Init" in symbols, "CM4 RS485 missing")
     for index, name in handlers:
         addr, kind = symbols[name]
         require(image.flash <= addr < image.flash + len(data), name + " out of image")

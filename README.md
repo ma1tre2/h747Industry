@@ -2,12 +2,12 @@
 
 [构建思路](docs/design.md) · [更新记录](CHANGELOG.md) · [仿真工程模板](simulation/h747Industry) · [后台同步](docs/sync.md)
 
-当前里程碑是三个可独立构建的工程和固件四层架构。ChipVerse 运行 CM7 独立仿真版本。双核启动、升级和现场控制仍在规划中。
+已建立三个工程和固件四层架构。首个外设 CM4 MAX485 已完成 [CubeMX 配置](firmware/application/cubemx/Max485/Max485.ioc)、[驱动](firmware/shared/bsp/rs485)和[独立仿真验证](simulation/rs485)。ChipVerse 画布保留 CM7 心跳。正式双核启动、升级和现场控制仍在规划中。
 
 | 工程 | 入口 | 当前能力 |
 | --- | --- | --- |
 | Bootloader | [CM7 入口](firmware/bootloader/app/main.c) | 初始化板级资源，输出 HOLD 后等待，不擦写 Flash 或跳转 |
-| 双核主应用 | [CM7](firmware/application/CM7/app/main.c) · [CM4](firmware/application/CM4/app/main.c) | CM7 运行 FreeRTOS 心跳与监控，CM4 提供独立启动向量和等待入口 |
+| 双核主应用 | [CM7](firmware/application/CM7/app/main.c) · [CM4](firmware/application/CM4/app/main.c) | CM7 运行 FreeRTOS 心跳与监控，CM4 初始化 USART6 和 MAX485 后保持接收，不主动轮询 |
 | Qt 上位机 | [Qt Creator 工程](host/qt/h747Industry.pro) · [界面](host/qt/app/main.cpp) | 导入或粘贴串口文本，统计 RUN、STALLED 和格式错误 |
 
 ## 在仓库根目录构建
@@ -21,6 +21,8 @@ python host/qt/build.py
 ~~~
 
 固件参数可单独选择 sim、boot、cm7、cm4，默认 sim。ELF、BIN 和 MAP 输出到 firmware/build。Qt 脚本使用 Windows Qt 5.15.2 MinGW 64 位套件，默认从 E:/qt 读取，允许用 QT_BIN 和 MINGW_BIN 指向对应 bin 目录。它构建后离屏执行协议自测。交互运行可在 Qt Creator 打开 .pro 文件，选择配套 MinGW 套件并运行。
+
+另有三个 MAX485 诊断目标，分别为 rs485、probe4、probe7。执行 all 时一起构建。[测试说明](simulation/rs485)列出了各镜像的时钟和使用方式。
 
 ## 在 ChipVerse 2.0.20 验证 CM7
 

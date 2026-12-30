@@ -1,0 +1,29 @@
+// Standalone CM4 fixture. Only the relevant registers are mapped.
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m4"
+    nvic: nvic
+nvic: IRQControllers.NVIC @ {
+        sysbus new Bus.BusPointRegistration { address: 0xe000e000; cpu: cpu }
+    }
+    priorityMask: 0xF0
+    systickFrequency: 64000000
+    -> cpu@0
+flash: Memory.MappedMemory @ sysbus 0x08100000
+    size: 0x100000
+ram: Memory.MappedMemory @ sysbus 0x10000000
+    size: 0x20000
+rcc: Memory.MappedMemory @ sysbus 0x58024000
+    size: 0x1000
+usart6: UART.STM32F7_USART @ sysbus 0x40011400
+    frequency: 32000000
+sensor: UART.AtlasFieldSensor @ sysbus
+    uart: usart6
+    unit: 1
+link: Miscellaneous.LineSwitch @ sysbus
+    target: sensor
+gpioPortG: GPIOPort.STM32_GPIOPort @ sysbus <0x58021800, +0x400>
+    numberOfAFs: 16
+    6 -> link@0
+gpioPortA: GPIOPort.STM32_GPIOPort @ sysbus <0x58020000, +0x400>
+    numberOfAFs: 16
+    15 -> sensor@1
