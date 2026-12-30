@@ -56,7 +56,8 @@ def build(image):
                "shared/hal/platform.c"]
     includes = [image.source, "shared/bsp", "shared/hal", CMSIS / "Include", DEVICE / "Include"]
     if image.core == "CM4":
-        includes.append("shared/bsp/rs485")
+        includes.extend(["shared/bsp/rs485", "shared/bsp/climate", "../shared/protocol"])
+        sources.extend(["shared/bsp/climate/bsp_climate.c", "../shared/protocol/modbus_rtu.c"])
         sources.extend(["shared/bsp/rs485/bsp_rs485.c", "shared/hal/rs485_port.c"])
         if image in (IMAGES["rs485"], IMAGES["probe4"]):
             sources[1] = "../simulation/rs485/probe.c"

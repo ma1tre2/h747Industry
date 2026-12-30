@@ -50,4 +50,4 @@ gcc -std=c11 -Wall -Wextra -Werror -Ifirmware/shared/bsp/rs485 -Ifirmware/shared
 
 ## 验证边界
 
-ChipVerse 画布仍运行原 CM7 心跳。该版本在导入双核测试固件时报告 ELF 内存布局不受支持，画布未接入 USART6 从站。这里的收发结论来自独立 Renode 模型。模型按字符传送数据，主机测试通过人为延迟 TC 验证方向切换逻辑。实际停止位、电气兼容性、收发器切换延时和总线终端需实板测量。温湿度业务与正式 Modbus 协议层另行实施。
+ChipVerse 画布仍保留原 CM7 心跳。该版本在导入双核测试固件时报告 ELF 内存布局不受支持，画布未接入 USART6 从站。这里的收发结论来自独立 Renode 模型。模型按字符传送数据，主机测试通过人为延迟 TC 验证方向切换逻辑。实际停止位、电气兼容性、收发器切换延时和总线终端需实板测量。现由[温湿度驱动](../../firmware/shared/bsp/climate)调用[共享 FC04 协议](../../shared/protocol/modbus_rtu.c)。[Industry 调试目标](../drivers)另行使用 CubeMX 生成的 HAL 和 100 MHz APB2。

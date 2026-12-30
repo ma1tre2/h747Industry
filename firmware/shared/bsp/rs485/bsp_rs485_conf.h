@@ -11,7 +11,10 @@
 #define RS485_DE_PG         6U
 #define RS485_NRE_PA        15U
 #define RS485_AF            7U
-#ifdef CHIPVERSE_DUAL_TEST
+#if defined(USE_HAL_DRIVER)
+#define RS485_PCLK2_HZ      100000000U
+#define RS485_CORE_HZ       200000000U
+#elif defined(CHIPVERSE_DUAL_TEST)
 #define RS485_PCLK2_HZ      200000000U
 #define RS485_CORE_HZ       200000000U
 #else

@@ -2,15 +2,27 @@
 
 [构建思路](docs/design.md) · [更新记录](CHANGELOG.md) · [仿真工程模板](simulation/h747Industry) · [后台同步](docs/sync.md)
 
-已建立三个工程和固件四层架构。首个外设 CM4 MAX485 已完成 [CubeMX 配置](firmware/application/cubemx/Max485/Max485.ioc)、[驱动](firmware/shared/bsp/rs485)和[独立仿真验证](simulation/rs485)。ChipVerse 画布保留 CM7 心跳。正式双核启动、升级和现场控制仍在规划中。
+双核主应用已有 [Industry.ioc](firmware/application/cubemx/Industry/Industry.ioc) 和 [九项外设驱动](firmware/shared/bsp)。[构建、仿真和验证说明](simulation/drivers)覆盖 CM4 采集与 CM7 通信、存储、显示和触摸。ChipVerse 图形工程保留 CM7 心跳。外设联调使用独立 Renode 平台和本机 ChipVerse 模型。
 
 | 工程 | 入口 | 当前能力 |
 | --- | --- | --- |
 | Bootloader | [CM7 入口](firmware/bootloader/app/main.c) | 初始化板级资源，输出 HOLD 后等待，不擦写 Flash 或跳转 |
-| 双核主应用 | [CM7](firmware/application/CM7/app/main.c) · [CM4](firmware/application/CM4/app/main.c) | CM7 运行 FreeRTOS 心跳与监控，CM4 初始化 USART6 和 MAX485 后保持接收，不主动轮询 |
+| 双核主应用 | [CM7 外设入口](firmware/application/CM7/app/industry.c) · [CM4 外设入口](firmware/application/CM4/app/industry.c) | Industry 目标用于双核外设调试。原 FreeRTOS 心跳和 MAX485 接收等待目标仍可独立构建 |
 | Qt 上位机 | [Qt Creator 工程](host/qt/h747Industry.pro) · [界面](host/qt/app/main.cpp) | 导入或粘贴串口文本，统计 RUN、STALLED 和格式错误 |
 
-## 在仓库根目录构建
+## 构建双核外设版本
+
+在仓库根目录执行。使用 STM32CubeMX 6.17.0、STM32CubeH7 V1.13.0 和 Arm GNU Toolchain。通过 CUBEMX_DIR 指定 CubeMX 安装目录。
+
+~~~powershell
+python firmware/industry.py
+python firmware/industry.py --generated firmware/build/industry/generated --bench
+python firmware/check_industry.py
+~~~
+
+第一条从 .ioc 生成并构建两个目标镜像。第二条复用生成结果构建两个仿真专用镜像。请按[仿真说明](simulation/drivers)运行测试。外设版本由 CM7 从 Bank 1 起点启动，与 Bootloader 占用同一地址。当前为独立调试版本，尚未并入 FreeRTOS 任务或引导分区。
+
+## 构建原心跳、引导、MAX485 回归与 Qt
 
 使用 Python 3.9+、Arm GNU Toolchain 13.3.1、STM32CubeH7 V1.13.0（FreeRTOS V10.6.2）。构建脚本从用户目录下的 STM32Cube/Repository/STM32Cube_FW_H7_V1.13.0 读取 SDK。其他路径设置 STM32CUBE_H7。
 

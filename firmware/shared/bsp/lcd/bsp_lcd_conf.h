@@ -1,0 +1,7 @@
+#pragma once
+#define LCD_WIDTH 800U
+#define LCD_HEIGHT 480U
+#define LCD_FRAME_ADDR 0xD0000000UL
+#define LCD_FRAME_BYTES (LCD_WIDTH * LCD_HEIGHT * 2U)
+#define LCD_RESET_MS 20U
+#define LCD_SETTLE_MS 120U

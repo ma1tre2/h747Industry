@@ -1,0 +1,30 @@
+/* Standalone CubeMX peripheral bring-up. Inspect the samples using a debugger. */
+#include "device_port.h"
+#include "bsp_climate.h"
+#include "bsp_water.h"
+#include "bsp_rs485.h"
+
+volatile DeviceStatus climate_status=DEV_NOT_READY, water_status=DEV_NOT_READY;
+volatile WaterSample water_sample;
+volatile ClimateSample climate_sample;
+volatile uint8_t modbus_exception;
+
+void industry_run(void)
+{
+    WaterSample water={0};
+    ClimateSample climate={0};
+    uint8_t exception;
+    bool ready=BSP_RS485_Init()==RS485_OK;
+    for (;;) {
+        water_status=BSP_Water_Read(&water);
+        if (water_status==DEV_OK) water_sample=water;
+        if (ready) {
+            climate_status=BSP_Climate_Read(&climate,&exception);
+            modbus_exception=exception;
+            if (climate_status==DEV_OK) climate_sample=climate;
+        } else {
+            ready=BSP_RS485_Init()==RS485_OK;
+        }
+        port_wait_ms(1000);
+    }
+}

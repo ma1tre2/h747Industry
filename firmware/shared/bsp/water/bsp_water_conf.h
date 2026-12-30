@@ -1,0 +1,6 @@
+#pragma once
+#define WATER_VREF_MV 3300U
+#define WATER_WET_MV 1200U
+#define WATER_DRY_MV 800U
+#define WATER_SAMPLES 8U
+#define WATER_TIMEOUT_MS 10U

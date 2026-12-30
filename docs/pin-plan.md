@@ -1,6 +1,6 @@
 # STM32H747 引脚与驱动方案
 
-设计对象为 STM32H747XIH6（TFBGA240）。已采用以下引脚规划和驱动组织方式。仅 CM4 MAX485 已配置并进行模型测试。其他模块保留规划，逐项确认后实施。
+设计对象为 STM32H747XIH6（TFBGA240）。九项外设均已纳入[双核配置](../firmware/application/cubemx/Industry/Industry.ioc)。[驱动验收](../simulation/drivers)区分主机、模型与待测实板项目。
 
 ## 一、目标板引脚
 
@@ -13,10 +13,10 @@
 | CM7 · BL24C16F | PD12 SCL，PD13 SDA | I²C4 AF4 开漏，外接上拉。7 位基址 0x50，按 16 字节页及 256 字节地址块拆分。与引导程序共用，测试避开启动记录 |
 | CM7 · SDNAND | PD6 CK，PA0 CMD，PB14/PB15/PB3/PB4 为 D0～D3 | SDMMC2 四线，CK 用 AF11，其余 AF9。先读卡信息，后用专用测试区验证读写；IDMA 与 D-Cache 一致性单独验收 |
 | CM7 · SDRAM | FMC Bank 2，详见下表 | AF12，32 位数据，12 行地址位、9 列地址位、4 个内部 Bank。帧缓冲候选起点 0xD0000000 |
-| CM7 · RGB LCD | LTDC 引脚见下表，PB0 背光，PH5 复位，PI11 供电使能 | AF14，RGB565。先验收 SDRAM，再输出色条。面板型号确定后配置极性、时序和像素时钟 |
-| CM7 · 电容触摸 | PB10 SCL，PB11 SDA，PB12 RST，PB5 INT | GPIO 模拟 I²C。建议时钟和数据均开漏并外接上拉，INT 的复位阶段方向按控制器型号配置 |
+| CM7 · RGB LCD | LTDC 引脚见下表，PB0 背光，PH5 复位，PI11 供电使能 | AF14，RGB565，暂按 800×480、约 33.33 MHz。先验收 SDRAM，再输出色条，最终按面板核对 |
+| CM7 · 电容触摸 | PB10 SCL，PB11 SDA，PB12 RST，PB5 INT | GPIO 模拟 I²C。时钟和数据均开漏并外接上拉，GT911 复位阶段用 INT 选址，再切回输入 |
 
-保留 PA9/PA10 给 USART1 调试（115200 8N1），PA13/PA14 给 SWD。关闭占用 PA15、PB3、PB4 的完整 JTAG 与 SWO。USB CDC、其他 GPIO、时钟树和看门狗不随本批外设自动启用。
+保留 PA9/PA10 给 USART1 调试（115200 8N1），PA13/PA14 给 SWD。关闭占用 PA15、PB3、PB4 的完整 JTAG 与 SWO。PH0/PH1 分配给 25 MHz HSE。USB CDC 和看门狗不随本批外设自动启用。
 
 | 总线 | 信号 | 引脚按信号顺序排列 |
 | --- | --- | --- |
@@ -32,10 +32,10 @@
 
 ## 二、目标板与仿真边界
 
-- 以上九项共占 101 个独立 MCU 引脚，另计 4 个调试引脚。已对照本机 CubeMX 的 STM32H747XIHx 管脚和 GPIO 复用数据库做静态核对。尚未验证整套 CubeMX 时钟、DMA、双核资源分配或物理布线。
+- 以上九项共占 101 个独立 MCU 引脚，另计 4 个调试引脚和 PH0、PH1 两个晶振引脚。已检查 107 个物理引脚无重复，并核对 CubeMX 生成结果、内核归属、SDMMC2 中断向量与 IDMA 缓冲区布局。未验证实物布线。
 - 当前 sim 继续用 PI12 驱动 LD1。目标板启用 LTDC 后将 PI12 交给 HSYNC，禁用该配置中的 LED 初始化和写操作，保留串口心跳。不能同时驱动。
 - DISCO 全功能模板的 PG14、PG9、PG6 被 QSPI 使用，PC4 和 PA7 与板载以太网有关，PA5、PC0 和多根触摸脚与 USB HS ULPI 有关，PH5 是板载 SDRAM 的 SDNWE。目标板改用 PC0 作 SDNWE、PH5 作屏复位。DISCO 原装屏走 DSI。不能照目标板表直接在实物 DISCO 上接线。
-- 当前 ChipVerse 工程为 h747-cm7，启动 CM4、连接 USART6 和两根方向线需单独确认。Renode 基础平台中的 SPI1 和 SDMMC2 仅见地址标签，软件 I²C 默认引脚也不同。须逐模块检查扩展模型及路由，分别记录软件测试、模型联调和实板结果。
+- ChipVerse 图形工程为 h747-cm7。独立[采集模板](../simulation/drivers/acquisition.repl)与[通信、存储和显示模板](../simulation/drivers/bench.repl)另行映射 USART6、SPI1、SDMMC2 和触摸 GPIO。模型运行结果不能代替整机和实物验收。
 
 ## 三、驱动组织
 
@@ -55,6 +55,6 @@
 2. **与参考工程的区别**。参考初始化为 115200，温湿度后端再切到 9600。本次直接使用 9600、8N1、无流控，按实际模块手册修订。DMA1 Stream2 RX、Stream3 TX 仅为规划，首轮用有超时的轮询。
 3. **接口**。bsp_rs485.h、bsp_rs485.c、bsp_rs485_conf.h 提供初始化、限时发送、限时接收并返回实际长度。超时、参数错误、忙、未初始化、串口故障分别返回。方向切换为内部实现。测试默认接收超时 100 ms，发送超时 300 ms，调用方收发缓冲区各 256 字节。
 4. **方向**。空闲 DE=0、/RE=0。发送前先置 /RE=1，再置 DE=1。最后一字节等 TC，不只等 TXE。按当前仿真模型先拉低 /RE，再拉低 DE，处理可能的本地回读。任何失败路径都恢复接收，所有等待均有期限。
-5. **验收**。先检查收发方向、最后停止位与超时恢复，再使用测试帧 `01 04 00 00 00 02 71 CB` 检查链路。正常响应为 9 字节，检查地址、功能码、字节数和 CRC。断开从站后须超时返回，重新接入后可恢复通信。温湿度业务驱动另行确认。
+5. **验收**。使用测试帧 `01 04 00 00 00 02 71 CB` 检查链路。正常响应为 9 字节，检查地址、功能码、字节数和 CRC。屏蔽第二次请求后超时，重新接入后恢复通信。现已使用温湿度驱动复测，停止位电气时序仍需实板验证。
 
 参考资料：[STM32H747 数据手册](https://www.st.com/resource/en/datasheet/stm32h747xi.pdf) · [DISCO 原理图](https://www.st.com/resource/en/schematic_pack/mb1248-h747i-d04-schematic.pdf) · [MAX485](https://www.analog.com/en/products/MAX485.html) · [W5500](https://docs.wiznet.io/Product/Chip/Ethernet/W5500)
