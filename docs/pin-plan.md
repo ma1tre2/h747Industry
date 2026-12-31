@@ -35,7 +35,7 @@
 - 以上九项共占 101 个独立 MCU 引脚，另计 4 个调试引脚和 PH0、PH1 两个晶振引脚。已检查 107 个物理引脚无重复，并核对 CubeMX 生成结果、内核归属、SDMMC2 中断向量与 IDMA 缓冲区布局。未验证实物布线。
 - 当前 sim 继续用 PI12 驱动 LD1。目标板启用 LTDC 后将 PI12 交给 HSYNC，禁用该配置中的 LED 初始化和写操作，保留串口心跳。不能同时驱动。
 - DISCO 全功能模板的 PG14、PG9、PG6 被 QSPI 使用，PC4 和 PA7 与板载以太网有关，PA5、PC0 和多根触摸脚与 USB HS ULPI 有关，PH5 是板载 SDRAM 的 SDNWE。目标板改用 PC0 作 SDNWE、PH5 作屏复位。DISCO 原装屏走 DSI。不能照目标板表直接在实物 DISCO 上接线。
-- ChipVerse 图形工程为 h747-cm7。独立[采集模板](../simulation/drivers/acquisition.repl)与[通信、存储和显示模板](../simulation/drivers/bench.repl)另行映射 USART6、SPI1、SDMMC2 和触摸 GPIO。模型运行结果不能代替整机和实物验收。
+- ChipVerse 外设画布使用 Atlas H747，启用板载 W5500、USART6 温湿度和 ADC 水浸，Iris 屏以 J3 排线连接。原 h747-cm7 仍用于 DISCO 心跳。独立采集和 CM7 模板用于分项回归。 [Atlas 复现说明](../simulation/atlas) · [独立测试](../simulation/drivers)
 
 ## 三、驱动组织
 

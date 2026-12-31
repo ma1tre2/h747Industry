@@ -8,6 +8,9 @@
 #include "bsp_lcd.h"
 #include "bsp_lcd_conf.h"
 #include "bsp_touch.h"
+#ifdef CHIPVERSE_ATLAS
+#include "report.h"
+#endif
 
 volatile DeviceStatus wiz_status, eeprom_status, sd_status, ram_status, lcd_status, touch_status;
 volatile TouchPoint touch_sample;
@@ -49,8 +52,16 @@ void industry_run(void)
         TouchPoint point;
         if (type!=TOUCH_NONE) {
             touch_status=BSP_Touch_Read(&point);
-            if (touch_status==DEV_OK) touch_sample=point;
+            if (touch_status==DEV_OK) {
+                touch_sample=point;
+#ifdef CHIPVERSE_ATLAS
+                atlas_report_touch(point);
+#endif
+            }
         }
+#ifdef CHIPVERSE_ATLAS
+        atlas_report_sample();
+#endif
         port_wait_ms(20);
     }
 }

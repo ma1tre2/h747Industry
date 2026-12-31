@@ -1,5 +1,12 @@
 # 更新记录
 
+## 2026-12-31 · ChipVerse Atlas 双核画布
+
+- 新增 Atlas H747 画布模板、Iris J3 排线和专用双核固件构建。板载 W5500、RS485 温湿度、水浸已启用。保存模板时排除本机固件和介质。
+- 在 ChipVerse 2.0.20 启动 CM7 与 CM4。串口显示 W5500、EEPROM、SD、SDRAM、LCD、TOUCH 均 OK，Iris 显示色条。
+- 操作界面验证温湿度从 24°C、53%RH 变为 31°C、62%RH，水浸从 330 mV 变为 1980 mV，报警置位。触屏报告坐标及抬手。 [复现步骤](simulation/atlas)
+- 画布使用 ChipVerse 的双核直启和模型时钟。TCP 收发及存储写入在独立模型测试覆盖，实板和正式引导集成待验证。
+
 ## 2026-12-30 · 其余八项外设与双核 CubeMX 配置
 
 - 新增 [Industry.ioc](firmware/application/cubemx/Industry/Industry.ioc)、双核调试入口、八项 BSP 和 STM32 HAL 适配。新增共享 Modbus RTU FC04 编解码，MAX485 回归测试改用温湿度驱动。

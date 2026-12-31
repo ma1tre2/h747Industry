@@ -3,6 +3,8 @@
 __pycache__/
 /simulation/h747Industry/*.elf
 /simulation/h747Industry/project.previous.json
+/simulation/h747Industry-Atlas/*.elf
+/simulation/h747Industry-Atlas/project.previous.json
 .env
 .env.local
 /host/qt/build/

@@ -3,6 +3,9 @@
 #include "bsp_climate.h"
 #include "bsp_water.h"
 #include "bsp_rs485.h"
+#ifdef CHIPVERSE_ATLAS
+#include "report.h"
+#endif
 
 volatile DeviceStatus climate_status=DEV_NOT_READY, water_status=DEV_NOT_READY;
 volatile WaterSample water_sample;
@@ -25,6 +28,9 @@ void industry_run(void)
         } else {
             ready=BSP_RS485_Init()==RS485_OK;
         }
+#ifdef CHIPVERSE_ATLAS
+        atlas_publish(climate_status, climate, water_status, water);
+#endif
         port_wait_ms(1000);
     }
 }

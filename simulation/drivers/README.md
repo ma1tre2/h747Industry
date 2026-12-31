@@ -43,7 +43,7 @@ python simulation/drivers/renode.py
 
 ## 仿真和实物的区别
 
-- CM4 模板使用 ADC 通道 4 输入和 USART6 从站。CM7 模板连接 SPI1、I²C4、SDMMC2、FMC、LTDC 及 GPIO 模拟 I²C。脚本直接加载安装目录的模型，没有修改 ChipVerse 图形画布。CM4 和 CM7 模板分别运行，两个 Industry 目标同时上电的 HSEM 时序未验证。
+- CM4 模板使用 ADC 通道 4 输入和 USART6 从站。CM7 模板连接 SPI1、I²C4、SDMMC2、FMC、LTDC 及 GPIO 模拟 I²C。两个独立模板分别运行，目标固件的 HSEM 上电时序未验证。ChipVerse 画布另有 Atlas 双核直启版本。 [图形工程](../atlas)
 - 模板使用固定时钟和电源就绪条件。目标时钟暂按 HSE 25 MHz、CM7 400 MHz、CM4 200 MHz、APB2 100 MHz。CubeMX 生成电源设置为直接 SMPS，与参考工程源码的 LDO 不同。上实板前须按原理图核对供电、晶振、总线电平和复用冲突。
 - 模型不完整模拟 ADC 校准和采样时序、SPI 分频、I²C 上拉和时序、SD 总线宽度、LTDC 像素极性等。当前验证覆盖逻辑收发和帧缓冲，未证明实际显示波形、传输速率或硬件可靠性。
 - SDRAM 时钟 100 MHz，暂按 64 ms 内刷新 4096 行，计数 1542。目标模式字 0x220 对应 CAS 2。测试构建另设 CAS 3、模式字 0x230，以匹配本机 ChipVerse 存储模型。LCD 按参考 800×480 屏的时序和约 33.33 MHz 像素时钟配置。供电、存储器和屏幕型号确认前只用于仿真。

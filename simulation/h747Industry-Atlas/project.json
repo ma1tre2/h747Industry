@@ -1,0 +1,224 @@
+{
+  "designVersion": 2,
+  "schemaVersion": 2,
+  "id": "aaff2951-801c-4236-8831-c1b2c28d083b",
+  "name": "h747Industry-Atlas",
+  "profileId": "cv-labs.h747xi-board.board",
+  "components": [
+    {
+      "id": "board",
+      "modelId": "cv-labs.h747xi-board.board",
+      "x": 120,
+      "y": 91,
+      "onboard": {
+        "network": true,
+        "climate": true,
+        "water": true,
+        "usb": false
+      }
+    },
+    {
+      "id": "379d8fa2-364b-4379-981c-a1612612cb8f",
+      "modelId": "example.raster-touch-fpc.device",
+      "x": 845,
+      "y": 91
+    }
+  ],
+  "wires": [],
+  "cables": [
+    {
+      "id": "b090fdca-7157-4f32-88b3-b68d68ea92fa",
+      "type": "cable",
+      "kind": "ribbon",
+      "layout": "mapped",
+      "from": {
+        "connectorId": "J3",
+        "deviceId": "board",
+        "form": "fpc",
+        "matingKey": "keyed"
+      },
+      "to": {
+        "connectorId": "RGB40",
+        "deviceId": "379d8fa2-364b-4379-981c-a1612612cb8f",
+        "form": "fpc",
+        "matingKey": "keyed"
+      },
+      "mapping": [
+        {
+          "fromPinId": "1",
+          "toPinId": "1"
+        },
+        {
+          "fromPinId": "2",
+          "toPinId": "2"
+        },
+        {
+          "fromPinId": "3",
+          "toPinId": "3"
+        },
+        {
+          "fromPinId": "4",
+          "toPinId": "4"
+        },
+        {
+          "fromPinId": "5",
+          "toPinId": "5"
+        },
+        {
+          "fromPinId": "6",
+          "toPinId": "6"
+        },
+        {
+          "fromPinId": "7",
+          "toPinId": "7"
+        },
+        {
+          "fromPinId": "8",
+          "toPinId": "8"
+        },
+        {
+          "fromPinId": "9",
+          "toPinId": "9"
+        },
+        {
+          "fromPinId": "10",
+          "toPinId": "10"
+        },
+        {
+          "fromPinId": "11",
+          "toPinId": "11"
+        },
+        {
+          "fromPinId": "12",
+          "toPinId": "12"
+        },
+        {
+          "fromPinId": "13",
+          "toPinId": "13"
+        },
+        {
+          "fromPinId": "14",
+          "toPinId": "14"
+        },
+        {
+          "fromPinId": "15",
+          "toPinId": "15"
+        },
+        {
+          "fromPinId": "16",
+          "toPinId": "16"
+        },
+        {
+          "fromPinId": "17",
+          "toPinId": "17"
+        },
+        {
+          "fromPinId": "18",
+          "toPinId": "18"
+        },
+        {
+          "fromPinId": "19",
+          "toPinId": "19"
+        },
+        {
+          "fromPinId": "20",
+          "toPinId": "20"
+        },
+        {
+          "fromPinId": "21",
+          "toPinId": "21"
+        },
+        {
+          "fromPinId": "22",
+          "toPinId": "22"
+        },
+        {
+          "fromPinId": "23",
+          "toPinId": "23"
+        },
+        {
+          "fromPinId": "24",
+          "toPinId": "24"
+        },
+        {
+          "fromPinId": "25",
+          "toPinId": "25"
+        },
+        {
+          "fromPinId": "26",
+          "toPinId": "26"
+        },
+        {
+          "fromPinId": "27",
+          "toPinId": "27"
+        },
+        {
+          "fromPinId": "28",
+          "toPinId": "28"
+        },
+        {
+          "fromPinId": "29",
+          "toPinId": "29"
+        },
+        {
+          "fromPinId": "30",
+          "toPinId": "30"
+        },
+        {
+          "fromPinId": "31",
+          "toPinId": "31"
+        },
+        {
+          "fromPinId": "32",
+          "toPinId": "32"
+        },
+        {
+          "fromPinId": "33",
+          "toPinId": "33"
+        },
+        {
+          "fromPinId": "34",
+          "toPinId": "34"
+        },
+        {
+          "fromPinId": "35",
+          "toPinId": "35"
+        },
+        {
+          "fromPinId": "36",
+          "toPinId": "36"
+        },
+        {
+          "fromPinId": "37",
+          "toPinId": "37"
+        },
+        {
+          "fromPinId": "38",
+          "toPinId": "38"
+        },
+        {
+          "fromPinId": "40",
+          "toPinId": "40"
+        }
+      ]
+    }
+  ],
+  "pluginLock": [
+    {
+      "id": "cv-labs.h747xi-board",
+      "version": "1.6.0",
+      "digest": "14470ed7022f406c65e9aa8465e4ca868fe9286ca43903733c5bb5d7e4fc3b26"
+    },
+    {
+      "id": "cv-labs.h747xi-display",
+      "version": "1.6.0",
+      "digest": "dd0a3ed2088f971246464c467360e7e87ed8e3ce70f7848ffde51834bb1edce8"
+    },
+    {
+      "id": "example.raster-touch-fpc",
+      "version": "1.0.0",
+      "digest": "f7b8e1ac2bd9090b8c5cabcd6cbcbc83d71fd8c59dd87de98285eeb1c27db48c"
+    }
+  ],
+  "revision": 0
+}

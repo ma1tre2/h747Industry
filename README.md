@@ -2,7 +2,7 @@
 
 [构建思路](docs/design.md) · [更新记录](CHANGELOG.md) · [仿真工程模板](simulation/h747Industry) · [后台同步](docs/sync.md)
 
-双核主应用已有 [Industry.ioc](firmware/application/cubemx/Industry/Industry.ioc) 和 [九项外设驱动](firmware/shared/bsp)。[构建、仿真和验证说明](simulation/drivers)覆盖 CM4 采集与 CM7 通信、存储、显示和触摸。ChipVerse 图形工程保留 CM7 心跳。外设联调使用独立 Renode 平台和本机 ChipVerse 模型。
+双核主应用已有 [Industry.ioc](firmware/application/cubemx/Industry/Industry.ioc) 和 [九项外设驱动](firmware/shared/bsp)。使用 Atlas H747 工程可在 ChipVerse 画布查看双核外设。独立 Renode 平台也可用于分项验证。 [ChipVerse 画布](simulation/atlas) · [独立测试](simulation/drivers)
 
 | 工程 | 入口 | 当前能力 |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ python host/qt/build.py
 
 另有三个 MAX485 诊断目标，分别为 rs485、probe4、probe7。执行 all 时一起构建。[测试说明](simulation/rs485)列出了各镜像的时钟和使用方式。
 
-## 在 ChipVerse 2.0.20 验证 CM7
+## 在 ChipVerse 2.0.20 验证 DISCO 心跳
 
 1. 打开现有 h747Industry，或将 [板卡模板](simulation/h747Industry) 复制到仓库外打开。仅在当前工程设置 [Renode 1.17.1](https://github.com/renode/renode/releases/tag/v1.17.1)。
 2. 加载 **firmware/build/h747_cm7.elf** 并运行。它从 0x08000000 独立启动。带 app 字样的 CM7 产物从 0x08020000 链接，尚需引导程序配合。两种布局不可叠加。

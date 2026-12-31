@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 from build import ROOT, SDK, DEVICE, CMSIS
-from check_industry import generated as check_generated
+from check_industry import generated as check_generated, linked as check_linked
 
 BUILD = ROOT / "build/industry"
 IOC = ROOT / "application/cubemx/Industry/Industry.ioc"
@@ -46,10 +46,10 @@ def replace_once(s, old, new):
     return s.replace(old,new)
 
 
-def compile_core(src, core, bench=False):
+def compile_core(src, core, bench=False, chipverse=False):
     m7 = core == "CM7"
-    out = BUILD/(("bench" if m7 else "acquisition") if bench else core)
-    out.mkdir(exist_ok=True)
+    out = BUILD/("chipverse" if chipverse else "")/(("bench" if m7 else "acquisition") if bench else core)
+    out.mkdir(parents=True, exist_ok=True)
     generated = src/core/"Src"
     main = (generated/"main.c").read_text(encoding="utf-8")
     # Only modify build copies. SD must not block other diagnostics on an absent card.
@@ -61,6 +61,17 @@ def compile_core(src, core, bench=False):
         (out/"sdmmc.c").write_text(sd,encoding="utf-8")
     else:
         main = replace_once(main, "  HAL_Init();", "  SystemCoreClockUpdate();\n  HAL_Init();")
+    if chipverse:
+        main = replace_once(main, "#define DUAL_CORE_BOOT_SYNC_SEQUENCE",
+                            "/* ChipVerse starts both cores and supplies the clocks. */")
+        if m7:
+            main = replace_once(main, "  SystemClock_Config();",
+                                "  extern void atlas_uart_init(void);\n  atlas_uart_init();")
+            main = replace_once(main, "  MX_USART1_UART_Init();", "")
+        else:
+            main = replace_once(main, "  SystemCoreClockUpdate();", "")
+        main = replace_once(main, "  HAL_Init();",
+                            f"  SystemCoreClock = {400000000 if m7 else 64000000}U;\n  HAL_Init();")
     main = replace_once(main, "/* USER CODE BEGIN 2 */",
                         "/* USER CODE BEGIN 2 */\n  extern void industry_run(void);\n  industry_run();")
     if "void SysTick_Handler(" not in (generated/"stm32h7xx_it.c").read_text():
@@ -75,6 +86,8 @@ def compile_core(src, core, bench=False):
     sources += [generated/(n+".c") for n in ["gpio","usart","stm32h7xx_it","stm32h7xx_hal_msp",*peripherals]]
     if bench:
         sources[:2] = [ROOT.parent/"simulation/drivers"/("bench.c" if m7 else "acquisition.c")]
+    if chipverse:
+        sources += [ROOT.parent/"simulation/atlas"/(n+".c") for n in ("startup","report")]
     if bench and m7:
         fmc = (generated/"fmc.c").read_text(encoding="utf-8")
         fmc = replace_once(fmc,"FMC_SDRAM_CAS_LATENCY_2","FMC_SDRAM_CAS_LATENCY_3")
@@ -92,6 +105,9 @@ def compile_core(src, core, bench=False):
         sources += [HAL/f"Src/stm32h7xx_ll_{n}.c" for n in ("fmc","sdmmc")]
     sources.append(TEMPLATES/"system_stm32h7xx_dualcore_boot_cm4_cm7.c")
     asm = (TEMPLATES/"gcc/startup_stm32h747xx.s").read_text(encoding="utf-8")
+    if chipverse:
+        asm = replace_once(asm, "bl  ExitRun0Mode", "nop")
+        asm = replace_once(asm, "bl  SystemInit", "bl  atlas_system_init")
     if not m7:
         asm = replace_once(asm, ".cpu cortex-m7", ".cpu cortex-m4")
     (out/"startup.s").write_text(asm,encoding="utf-8")
@@ -106,7 +122,7 @@ def compile_core(src, core, bench=False):
            CMSIS/"Include",DEVICE/"Include",*[BSP/n for n in modules]]
     start = 0x08000000 if m7 else 0x08100000
     ram = 0x20000000 if m7 else 0x30000000
-    name = "atlas_test" if bench else "industry_"+core.lower()
+    name = "atlas_test" if bench else ("atlas_" if chipverse else "industry_")+core.lower()
     # Retain public driver entry points even when the read-only demo does not call them.
     keep = ["BSP_EEPROM_Write","BSP_SD_Write","BSP_W5500_Connect","BSP_W5500_Send",
             "BSP_W5500_Receive"] if m7 else []
@@ -122,6 +138,10 @@ def compile_core(src, core, bench=False):
     if bench:
         args += ["-DATLAS_BENCH", "-Wl,--wrap=HAL_RCCEx_PeriphCLKConfig",
                  "-Wl,--wrap=HAL_RCCEx_GetPeriphCLKFreq"]
+    if chipverse:
+        args.append("-I"+str(ROOT.parent/"simulation/atlas"))
+        args += ["-DCHIPVERSE_ATLAS", "-Wl,--wrap=HAL_RCCEx_PeriphCLKConfig",
+                 "-Wl,--wrap=HAL_RCCEx_GetPeriphCLKFreq", "-Wl,--wrap=HAL_RCC_GetPCLK2Freq"]
     (out/"args.txt").write_text("\n".join('"'+s.replace("\\","/")+'"' for s in args),encoding="utf-8")
     subprocess.run(["arm-none-eabi-gcc","@args.txt"],cwd=out,check=True)
     elf = out/(name+".elf")
@@ -135,6 +155,8 @@ def compile_core(src, core, bench=False):
             raise SystemExit("Missing handler or driver: "+symbol)
     if m7 and not re.search(r"^240[0-7][0-9a-f]{4} [bB] bounce$",symbols,re.M):
         raise SystemExit("Check SD DMA RAM placement")
+    if chipverse:
+        check_linked(out, core, name)
     print("PASS",core,"HAL and BSP",flush=True)
 
 
@@ -143,7 +165,9 @@ if __name__ == "__main__":
     cli.add_argument("--generated",type=Path, help="existing unmodified Industry CubeMX output")
     cli.add_argument("--mx",type=Path,default=Path(os.getenv("CUBEMX_DIR","E:/STM32cubeMX")))
     cli.add_argument("--core",choices=["CM4","CM7"])
-    cli.add_argument("--bench",action="store_true",help="build isolated peripheral tests for Renode only")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--bench",action="store_true",help="build isolated peripheral tests for Renode only")
+    mode.add_argument("--chipverse",action="store_true",help="build the Atlas H747 canvas firmware")
     a = cli.parse_args()
     BUILD.mkdir(exist_ok=True, parents=True)
     source = a.generated.resolve() if a.generated else generate(a.mx)
@@ -151,4 +175,4 @@ if __name__ == "__main__":
         raise SystemExit("Generated folder must match the tracked Industry.ioc")
     check_generated(source)
     for cpu in ([a.core] if a.core else ["CM4","CM7"]):
-        compile_core(source,cpu,a.bench)
+        compile_core(source,cpu,a.bench,a.chipverse)
