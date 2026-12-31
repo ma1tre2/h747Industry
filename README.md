@@ -6,9 +6,13 @@
 
 | 工程 | 入口 | 当前能力 |
 | --- | --- | --- |
-| Bootloader | [CM7 入口](firmware/bootloader/app/main.c) | 初始化板级资源，输出 HOLD 后等待，不擦写 Flash 或跳转 |
-| 双核主应用 | [CM7 外设入口](firmware/application/CM7/app/industry.c) · [CM4 外设入口](firmware/application/CM4/app/industry.c) | Industry 目标用于双核外设调试。原 FreeRTOS 心跳和 MAX485 接收等待目标仍可独立构建 |
+| Bootloader | [CM7 选槽](firmware/bootloader/app/selector.c) · [CM4 Stub](firmware/bootloader/app/stub.c) | EEPROM 启动日志、双镜像校验、试启动与回退 |
+| 双核主应用 | [槽入口](firmware/application/slots/main.c) · [CM7 外设](firmware/application/CM7/app/industry.c) · [CM4 外设](firmware/application/CM4/app/industry.c) | 四个 App 镜像，OpenAMP 启动握手。原心跳、外设和 MAX485 回归保留 |
 | Qt 上位机 | [Qt Creator 工程](host/qt/h747Industry.pro) · [界面](host/qt/app/main.cpp) | 导入或粘贴串口文本，统计 RUN、STALLED 和格式错误 |
+
+## 构建第 3 步双核启动链
+
+运行 `python firmware/slots.py` 生成六个硬件目标及 `firmware/build/slots/flash.json`。运行 `python firmware/slots.py --sim --generated firmware/build/industry/generated` 生成仿真版及两份分核 ELF。[地址、擦除边界与切槽](docs/boot.md) · [ChipVerse 与自动测试](simulation/boot)
 
 ## 构建双核外设版本
 

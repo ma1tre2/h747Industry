@@ -46,9 +46,9 @@ def replace_once(s, old, new):
     return s.replace(old,new)
 
 
-def compile_core(src, core, bench=False, chipverse=False):
+def compile_core(src, core, bench=False, chipverse=False, slots=None):
     m7 = core == "CM7"
-    out = BUILD/("chipverse" if chipverse else "")/(("bench" if m7 else "acquisition") if bench else core)
+    out = slots.out/core if slots else BUILD/("chipverse" if chipverse else "")/(("bench" if m7 else "acquisition") if bench else core)
     out.mkdir(parents=True, exist_ok=True)
     generated = src/core/"Src"
     main = (generated/"main.c").read_text(encoding="utf-8")
@@ -126,6 +126,8 @@ def compile_core(src, core, bench=False, chipverse=False):
     # Retain public driver entry points even when the read-only demo does not call them.
     keep = ["BSP_EEPROM_Write","BSP_SD_Write","BSP_W5500_Connect","BSP_W5500_Send",
             "BSP_W5500_Receive"] if m7 else []
+    if slots:
+        return slots.build(core, out, sources, inc, asm, main, keep)
     args = ["-mcpu=cortex-"+core[1:].lower(),"-mthumb","-mfloat-abi=hard",
             "-mfpu="+("fpv5-d16" if m7 else "fpv4-sp-d16"),"-DUSE_HAL_DRIVER","-DSTM32H747xx",
             "-DCORE_"+core,"-DUSE_PWR_DIRECT_SMPS_SUPPLY","-DUSER_VECT_TAB_ADDRESS",

@@ -1,4 +1,4 @@
-/* Standalone CubeMX peripheral bring-up. No storage writes or TCP connection. */
+/* Peripheral checks. Only the slot build can commit boot metadata. */
 #include "device_port.h"
 #include "bsp_w5500.h"
 #include "bsp_sdnand.h"
@@ -8,6 +8,9 @@
 #include "bsp_lcd.h"
 #include "bsp_lcd_conf.h"
 #include "bsp_touch.h"
+#ifdef SLOT_APP
+#include "health.h"
+#endif
 #ifdef CHIPVERSE_ATLAS
 #include "report.h"
 #endif
@@ -48,6 +51,9 @@ void industry_run(void)
     touch_status=BSP_Touch_Init(&type);
     touch_type=type;
     port_report("TOUCH",touch_status);
+#ifdef SLOT_APP
+    app_ready(eeprom_status==DEV_OK);
+#endif
     for (;;) {
         TouchPoint point;
         if (type!=TOUCH_NONE) {

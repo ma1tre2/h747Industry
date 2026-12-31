@@ -1,8 +1,11 @@
-/* Standalone CubeMX peripheral bring-up. Inspect the samples using a debugger. */
+/* Shared by the standalone bring-up and slot applications. */
 #include "device_port.h"
 #include "bsp_climate.h"
 #include "bsp_water.h"
 #include "bsp_rs485.h"
+#ifdef SLOT_APP
+#include "health.h"
+#endif
 #ifdef CHIPVERSE_ATLAS
 #include "report.h"
 #endif
@@ -18,6 +21,9 @@ void industry_run(void)
     ClimateSample climate={0};
     uint8_t exception;
     bool ready=BSP_RS485_Init()==RS485_OK;
+#ifdef SLOT_APP
+    app_ready(ready && BSP_Water_Read(&water)==DEV_OK);
+#endif
     for (;;) {
         water_status=BSP_Water_Read(&water);
         if (water_status==DEV_OK) water_sample=water;
